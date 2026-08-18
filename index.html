@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bank Simulator</title>
+    <title>Personal Multi-Bank Manager</title>
     <style>
         :root {
             --bg-color: #f4f6f9;
@@ -83,7 +83,7 @@
             font-size: 0.9rem;
         }
 
-        input {
+        input, select {
             width: 100%;
             padding: 10px;
             border: 1px solid var(--border);
@@ -113,6 +113,17 @@
             color: var(--danger);
         }
 
+        .bank-badge {
+            display: inline-block;
+            background-color: #e0e7ff;
+            color: #3730a3;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
         .account-item {
             border-bottom: 1px solid var(--border);
             padding: 12px 0;
@@ -131,36 +142,40 @@
 
 <div class="container">
     <div class="card">
-        <h1>🏛️ Bank Simulator</h1>
+        <h1>🏦 Personal Bank Manager</h1>
         <div id="message" class="hidden"></div>
 
         <div class="nav-grid">
-            <button onclick="showSection('open-acc')">Open Account</button>
+            <button onclick="showSection('open-acc')">Add Account</button>
             <button onclick="showSection('deposit-acc')">Deposit</button>
             <button onclick="showSection('withdraw-acc')">Withdraw</button>
             <button onclick="showSection('balance-acc')">Check Balance</button>
-            <button class="btn-full" onclick="displayAllAccounts()">Master Database</button>
+            <button class="btn-full" onclick="displayAllAccounts()">All Accounts & Banks</button>
         </div>
 
-        <!-- Open Account Form -->
+        <!-- Add Account / Bank -->
         <div id="open-acc" class="section hidden">
-            <h3>Open New Account</h3>
+            <h3>Add New Account & Bank</h3>
             <div class="form-group">
-                <label>Account Number</label>
-                <input type="text" id="new-acc-num" placeholder="e.g. 1001">
+                <label>Bank Name</label>
+                <input type="text" id="new-bank-name" placeholder="e.g. Chase, Wells Fargo, Ally">
+            </div>
+            <div class="form-group">
+                <label>Account Number / ID</label>
+                <input type="text" id="new-acc-num" placeholder="e.g. 1001 or Checking">
             </div>
             <div class="form-group">
                 <label>Account Holder Name</label>
                 <input type="text" id="new-acc-name" placeholder="e.g. Jane Doe">
             </div>
             <div class="form-group">
-                <label>Initial Deposit ($)</label>
+                <label>Initial Balance ($)</label>
                 <input type="number" id="new-acc-deposit" placeholder="0.00" min="0" step="0.01">
             </div>
-            <button onclick="createAccount()" style="width:100%">Create Account</button>
+            <button onclick="createAccount()" style="width:100%">Save Account</button>
         </div>
 
-        <!-- Deposit Form -->
+        <!-- Deposit -->
         <div id="deposit-acc" class="section hidden">
             <h3>Deposit Funds</h3>
             <div class="form-group">
@@ -174,7 +189,7 @@
             <button onclick="performDeposit()" style="width:100%">Submit Deposit</button>
         </div>
 
-        <!-- Withdraw Form -->
+        <!-- Withdraw -->
         <div id="withdraw-acc" class="section hidden">
             <h3>Withdraw Funds</h3>
             <div class="form-group">
@@ -201,18 +216,17 @@
 
         <!-- Display All Accounts -->
         <div id="display-all" class="section hidden">
-            <h3>Master Bank Database</h3>
+            <h3>All Personal Accounts</h3>
             <div id="accounts-list"></div>
         </div>
     </div>
 </div>
 
 <script>
-    // Load existing accounts from local storage, or initialize empty array
-    let accounts = JSON.parse(localStorage.getItem('bankAccounts')) || [];
+    let accounts = JSON.parse(localStorage.getItem('myBankAccounts')) || [];
 
     function saveAccounts() {
-        localStorage.setItem('bankAccounts', JSON.stringify(accounts));
+        localStorage.setItem('myBankAccounts', JSON.stringify(accounts));
     }
 
     function showMessage(msg, isSuccess) {
@@ -237,11 +251,12 @@
     }
 
     function createAccount() {
+        const bankName = document.getElementById('new-bank-name').value.trim();
         const accNum = document.getElementById('new-acc-num').value.trim();
         const name = document.getElementById('new-acc-name').value.trim();
         const deposit = parseFloat(document.getElementById('new-acc-deposit').value);
 
-        if (!accNum || !name || isNaN(deposit) || deposit < 0) {
+        if (!bankName || !accNum || !name || isNaN(deposit) || deposit < 0) {
             showMessage("❌ Please fill in all fields with valid details.", false);
             return;
         }
@@ -251,10 +266,17 @@
             return;
         }
 
-        accounts.push({ accountNumber: accNum, accountHolder: name, balance: deposit });
+        accounts.push({ 
+            bankName: bankName,
+            accountNumber: accNum, 
+            accountHolder: name, 
+            balance: deposit 
+        });
+
         saveAccounts();
-        showMessage(`✅ Account created successfully for ${name}!`, true);
+        showMessage(`✅ ${bankName} account added for ${name}!`, true);
         
+        document.getElementById('new-bank-name').value = '';
         document.getElementById('new-acc-num').value = '';
         document.getElementById('new-acc-name').value = '';
         document.getElementById('new-acc-deposit').value = '';
@@ -277,7 +299,7 @@
 
         account.balance += amount;
         saveAccounts();
-        showMessage(`✅ Successfully deposited $${amount.toFixed(2)}`, true);
+        showMessage(`✅ Successfully deposited $${amount.toFixed(2)} into ${account.bankName}`, true);
         document.getElementById('dep-amount').value = '';
     }
 
@@ -303,7 +325,7 @@
 
         account.balance -= amount;
         saveAccounts();
-        showMessage(`✅ Successfully withdrew $${amount.toFixed(2)}`, true);
+        showMessage(`✅ Successfully withdrew $${amount.toFixed(2)} from ${account.bankName}`, true);
         document.getElementById('with-amount').value = '';
     }
 
@@ -321,6 +343,7 @@
 
         resultDiv.innerHTML = `
             <div class="account-item">
+                <span class="bank-badge">${account.bankName}</span>
                 <p><strong>Holder:</strong> ${account.accountHolder}</p>
                 <p><strong>Account #:</strong> ${account.accountNumber}</p>
                 <p><strong>Balance:</strong> $${account.balance.toFixed(2)}</p>
@@ -333,12 +356,19 @@
         const listDiv = document.getElementById('accounts-list');
 
         if (accounts.length === 0) {
-            listDiv.innerHTML = "<p>No accounts available to display.</p>";
+            listDiv.innerHTML = "<p>No personal bank accounts added yet.</p>";
             return;
         }
 
-        listDiv.innerHTML = accounts.map(acc => `
+        const totalNetWorth = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+
+        listDiv.innerHTML = `
+            <div style="margin-bottom: 15px; padding: 10px; background-color: #f3f4f6; border-radius: 6px;">
+                <strong>Total Net Worth:</strong> $${totalNetWorth.toFixed(2)}
+            </div>
+        ` + accounts.map(acc => `
             <div class="account-item">
+                <span class="bank-badge">${acc.bankName}</span>
                 <p><strong>Account #:</strong> ${acc.accountNumber}</p>
                 <p><strong>Holder:</strong> ${acc.accountHolder}</p>
                 <p><strong>Balance:</strong> $${acc.balance.toFixed(2)}</p>

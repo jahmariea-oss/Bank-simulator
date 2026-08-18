@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Simulator</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --text: #1f2937;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-full {
+            grid-column: span 2;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background-color: #dcfce7;
+            color: var(--success);
+        }
+
+        .alert-danger {
+            background-color: #fee2e2;
+            color: var(--danger);
+        }
+
+        .account-item {
+            border-bottom: 1px solid var(--border);
+            padding: 12px 0;
+        }
+
+        .account-item:last-child {
+            border-bottom: none;
+        }
+
+        .account-item p {
+            margin: 4px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>🏛️ Bank Simulator</h1>
+        <div id="message" class="hidden"></div>
+
+        <div class="nav-grid">
+            <button onclick="showSection('open-acc')">Open Account</button>
+            <button onclick="showSection('deposit-acc')">Deposit</button>
+            <button onclick="showSection('withdraw-acc')">Withdraw</button>
+            <button onclick="showSection('balance-acc')">Check Balance</button>
+            <button class="btn-full" onclick="displayAllAccounts()">Master Database</button>
+        </div>
+
+        <!-- Open Account Form -->
+        <div id="open-acc" class="section hidden">
+            <h3>Open New Account</h3>
+            <div class="form-group">
+                <label>Account Number</label>
+                <input type="text" id="new-acc-num" placeholder="e.g. 1001">
+            </div>
+            <div class="form-group">
+                <label>Account Holder Name</label>
+                <input type="text" id="new-acc-name" placeholder="e.g. Jane Doe">
+            </div>
+            <div class="form-group">
+                <label>Initial Deposit ($)</label>
+                <input type="number" id="new-acc-deposit" placeholder="0.00" min="0" step="0.01">
+            </div>
+            <button onclick="createAccount()" style="width:100%">Create Account</button>
+        </div>
+
+        <!-- Deposit Form -->
+        <div id="deposit-acc" class="section hidden">
+            <h3>Deposit Funds</h3>
+            <div class="form-group">
+                <label>Account Number</label>
+                <input type="text" id="dep-acc-num">
+            </div>
+            <div class="form-group">
+                <label>Deposit Amount ($)</label>
+                <input type="number" id="dep-amount" min="0.01" step="0.01">
+            </div>
+            <button onclick="performDeposit()" style="width:100%">Submit Deposit</button>
+        </div>
+
+        <!-- Withdraw Form -->
+        <div id="withdraw-acc" class="section hidden">
+            <h3>Withdraw Funds</h3>
+            <div class="form-group">
+                <label>Account Number</label>
+                <input type="text" id="with-acc-num">
+            </div>
+            <div class="form-group">
+                <label>Withdrawal Amount ($)</label>
+                <input type="number" id="with-amount" min="0.01" step="0.01">
+            </div>
+            <button onclick="performWithdrawal()" style="width:100%">Submit Withdrawal</button>
+        </div>
+
+        <!-- Check Balance -->
+        <div id="balance-acc" class="section hidden">
+            <h3>Check Balance</h3>
+            <div class="form-group">
+                <label>Account Number</label>
+                <input type="text" id="bal-acc-num">
+            </div>
+            <button onclick="checkBalance()" style="width:100%">Get Balance</button>
+            <div id="bal-result" style="margin-top: 15px;"></div>
+        </div>
+
+        <!-- Display All Accounts -->
+        <div id="display-all" class="section hidden">
+            <h3>Master Bank Database</h3>
+            <div id="accounts-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Load existing accounts from local storage, or initialize empty array
+    let accounts = JSON.parse(localStorage.getItem('bankAccounts')) || [];
+
+    function saveAccounts() {
+        localStorage.setItem('bankAccounts', JSON.stringify(accounts));
+    }
+
+    function showMessage(msg, isSuccess) {
+        const msgDiv = document.getElementById('message');
+        msgDiv.className = `alert ${isSuccess ? 'alert-success' : 'alert-danger'}`;
+        msgDiv.textContent = msg;
+        msgDiv.classList.remove('hidden');
+    }
+
+    function clearMessage() {
+        document.getElementById('message').classList.add('hidden');
+    }
+
+    function showSection(id) {
+        clearMessage();
+        document.querySelectorAll('.section').forEach(sec => sec.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    function findAccount(accNum) {
+        return accounts.find(acc => acc.accountNumber === accNum);
+    }
+
+    function createAccount() {
+        const accNum = document.getElementById('new-acc-num').value.trim();
+        const name = document.getElementById('new-acc-name').value.trim();
+        const deposit = parseFloat(document.getElementById('new-acc-deposit').value);
+
+        if (!accNum || !name || isNaN(deposit) || deposit < 0) {
+            showMessage("❌ Please fill in all fields with valid details.", false);
+            return;
+        }
+
+        if (findAccount(accNum)) {
+            showMessage("❌ Account number already exists.", false);
+            return;
+        }
+
+        accounts.push({ accountNumber: accNum, accountHolder: name, balance: deposit });
+        saveAccounts();
+        showMessage(`✅ Account created successfully for ${name}!`, true);
+        
+        document.getElementById('new-acc-num').value = '';
+        document.getElementById('new-acc-name').value = '';
+        document.getElementById('new-acc-deposit').value = '';
+    }
+
+    function performDeposit() {
+        const accNum = document.getElementById('dep-acc-num').value.trim();
+        const amount = parseFloat(document.getElementById('dep-amount').value);
+
+        const account = findAccount(accNum);
+        if (!account) {
+            showMessage("❌ Account not found.", false);
+            return;
+        }
+
+        if (isNaN(amount) || amount <= 0) {
+            showMessage("❌ Deposit amount must be positive.", false);
+            return;
+        }
+
+        account.balance += amount;
+        saveAccounts();
+        showMessage(`✅ Successfully deposited $${amount.toFixed(2)}`, true);
+        document.getElementById('dep-amount').value = '';
+    }
+
+    function performWithdrawal() {
+        const accNum = document.getElementById('with-acc-num').value.trim();
+        const amount = parseFloat(document.getElementById('with-amount').value);
+
+        const account = findAccount(accNum);
+        if (!account) {
+            showMessage("❌ Account not found.", false);
+            return;
+        }
+
+        if (isNaN(amount) || amount <= 0) {
+            showMessage("❌ Withdrawal amount must be positive.", false);
+            return;
+        }
+
+        if (amount > account.balance) {
+            showMessage("❌ Insufficient funds for withdrawal.", false);
+            return;
+        }
+
+        account.balance -= amount;
+        saveAccounts();
+        showMessage(`✅ Successfully withdrew $${amount.toFixed(2)}`, true);
+        document.getElementById('with-amount').value = '';
+    }
+
+    function checkBalance() {
+        clearMessage();
+        const accNum = document.getElementById('bal-acc-num').value.trim();
+        const account = findAccount(accNum);
+        const resultDiv = document.getElementById('bal-result');
+
+        if (!account) {
+            showMessage("❌ Account not found.", false);
+            resultDiv.innerHTML = '';
+            return;
+        }
+
+        resultDiv.innerHTML = `
+            <div class="account-item">
+                <p><strong>Holder:</strong> ${account.accountHolder}</p>
+                <p><strong>Account #:</strong> ${account.accountNumber}</p>
+                <p><strong>Balance:</strong> $${account.balance.toFixed(2)}</p>
+            </div>
+        `;
+    }
+
+    function displayAllAccounts() {
+        showSection('display-all');
+        const listDiv = document.getElementById('accounts-list');
+
+        if (accounts.length === 0) {
+            listDiv.innerHTML = "<p>No accounts available to display.</p>";
+            return;
+        }
+
+        listDiv.innerHTML = accounts.map(acc => `
+            <div class="account-item">
+                <p><strong>Account #:</strong> ${acc.accountNumber}</p>
+                <p><strong>Holder:</strong> ${acc.accountHolder}</p>
+                <p><strong>Balance:</strong> $${acc.balance.toFixed(2)}</p>
+            </div>
+        `).join('');
+    }
+</script>
+
+</body>
+</html>
